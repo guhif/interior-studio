@@ -1,0 +1,30 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Heavy portable Blender runtime (downloaded automatically by install.py)
+runtime/
+
+# Downloaded 3D models, 2K PBR assets, and local SQLite cache
+library/assets/
+library/catalog.sqlite
+library/catalog.sqlite-*
+
+# User & client interior projects (never commit private floor plans or renders!)
+projects/*
+!projects/.gitkeep
+
+# Local locks, staging, and editor files
+*.lock
+.write.lock
+.staging/
+.DS_Store
+Thumbs.db
+.env
+*.tmp
+*.tmp.glb
+*.tmp.png
+*.tmp.zip

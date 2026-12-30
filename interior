@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export INTERIOR_STUDIO_ROOT="$ROOT"
+export MI_DEFAULT_VARIANT="${MI_DEFAULT_VARIANT:-scalar_rgb}"
+
+if [[ -x "$ROOT/.venv/bin/python" ]]; then
+  exec "$ROOT/.venv/bin/python" "$ROOT/tools/interior.py" "$@"
+elif [[ -x "$ROOT/.venv/Scripts/python.exe" ]]; then
+  exec "$ROOT/.venv/Scripts/python.exe" "$ROOT/tools/interior.py" "$@"
+elif command -v python3 >/dev/null 2>&1; then
+  exec python3 "$ROOT/tools/interior.py" "$@"
+else
+  exec python "$ROOT/tools/interior.py" "$@"
+fi

@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interiorstudio.local/schemas/patch.schema.json",
+  "title": "InteriorStudio Declarative Scene Patch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "base_revision", "operations"],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+    },
+    "base_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "room_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+$"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "slot", "material_id"],
+            "properties": {
+              "op": { "const": "set_material" },
+              "object_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "group_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "slot": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "material_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+            },
+            "anyOf": [
+              { "required": ["object_id"] },
+              { "required": ["group_id"] }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "object_id"],
+            "properties": {
+              "op": { "const": "move_object" },
+              "object_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "delta_mm": {
+                "type": "array",
+                "items": { "type": "integer" },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "position_mm": {
+                "type": "array",
+                "items": { "type": "integer" },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            },
+            "oneOf": [
+              { "required": ["delta_mm"] },
+              { "required": ["position_mm"] }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "object_id"],
+            "properties": {
+              "op": { "const": "rotate_object" },
+              "object_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "delta_deg": { "type": "number" },
+              "rotation_z_deg": { "type": "number" }
+            },
+            "oneOf": [
+              { "required": ["delta_deg"] },
+              { "required": ["rotation_z_deg"] }
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "object_id", "dimensions_mm"],
+            "properties": {
+              "op": { "const": "resize_object" },
+              "object_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "dimensions_mm": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "width": { "type": "integer", "minimum": 10 },
+                  "depth": { "type": "integer", "minimum": 10 },
+                  "height": { "type": "integer", "minimum": 10 }
+                }
+              },
+              "dimensions_status": { "type": "string", "enum": ["confirmed", "approximate", "unknown"] }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "object"],
+            "properties": {
+              "op": { "const": "add_object" },
+              "object": { "type": "object" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "object_id"],
+            "properties": {
+              "op": { "const": "remove_object" },
+              "object_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "zone_id", "material_id"],
+            "properties": {
+              "op": { "const": "set_floor_material" },
+              "zone_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "material_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "direction_deg": { "type": "number" },
+              "origin_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "wall_id", "material_id"],
+            "properties": {
+              "op": { "const": "set_wall_material" },
+              "wall_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "material_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "material"],
+            "properties": {
+              "op": { "const": "upsert_material" },
+              "material": { "type": "object" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "camera_id", "camera"],
+            "properties": {
+              "op": { "const": "set_camera" },
+              "camera_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "camera": { "type": "object" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "dimension_id", "value_mm", "status"],
+            "properties": {
+              "op": { "const": "update_dimension" },
+              "dimension_id": { "type": "string", "minLength": 1 },
+              "value_mm": { "type": "integer" },
+              "status": { "type": "string", "enum": ["confirmed", "approximate", "unknown", "conflict"] },
+              "note": { "type": "string" }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["op", "conflict_id", "chosen_option"],
+            "properties": {
+              "op": { "const": "resolve_conflict" },
+              "conflict_id": { "type": "string", "minLength": 1 },
+              "chosen_option": { "type": "string", "minLength": 1 },
+              "note": { "type": "string" }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

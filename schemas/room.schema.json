@@ -1,0 +1,342 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interiorstudio.local/schemas/room.schema.json",
+  "title": "InteriorStudio Canonical Room Specification",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_id",
+    "room_id",
+    "name",
+    "revision",
+    "approval_status",
+    "units",
+    "coordinate_system",
+    "dimensions_registry",
+    "conflicts",
+    "geometry",
+    "materials",
+    "objects",
+    "lights",
+    "cameras"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "project_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+    "room_id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "approval_status": {
+      "type": "string",
+      "enum": ["draft", "needs_confirmation", "approved"]
+    },
+    "units": { "type": "string", "const": "mm" },
+    "coordinate_system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["up", "handedness", "angles", "origin_mm", "finished_floor_z_mm", "datum_note"],
+      "properties": {
+        "up": { "type": "string", "const": "+Z" },
+        "handedness": { "type": "string", "const": "right" },
+        "angles": { "type": "string", "const": "deg" },
+        "origin_mm": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "finished_floor_z_mm": { "type": "integer" },
+        "datum_note": { "type": "string" },
+        "gltf_transform": {
+          "type": "object",
+          "properties": {
+            "scale_to_meters": { "type": "number", "const": 0.001 },
+            "axis_map": { "type": "string", "const": "x=x, y=z, z=-y" }
+          }
+        }
+      }
+    },
+    "dimensions_registry": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "value_mm", "status", "source_file"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "value_mm": { "type": ["integer", "null"] },
+          "status": {
+            "type": "string",
+            "enum": ["confirmed", "approximate", "unknown", "conflict"]
+          },
+          "source_file": { "type": "string" },
+          "sheet": { "type": "string" },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["value_mm", "source_file"],
+              "properties": {
+                "value_mm": { "type": "integer" },
+                "source_file": { "type": "string" },
+                "sheet": { "type": "string" },
+                "note": { "type": "string" }
+              }
+            }
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "topic", "status", "options", "selected_for_draft", "question_ru"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "topic": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["open", "resolved"] },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "required": ["label", "source"],
+              "properties": {
+                "label": { "type": "string" },
+                "value": {},
+                "source": { "type": "string" }
+              }
+            }
+          },
+          "selected_for_draft": { "type": "string" },
+          "question_ru": { "type": "string" },
+          "resolution_note": { "type": "string" }
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ceiling_height_mm", "ceiling_height_status", "polygon_mm", "walls", "openings", "floor_zones"],
+      "properties": {
+        "ceiling_height_mm": { "type": "integer", "minimum": 1800, "maximum": 6000 },
+        "ceiling_height_status": { "type": "string", "enum": ["confirmed", "approximate", "unknown"] },
+        "slab_thickness_mm": { "type": "integer", "minimum": 50, "maximum": 600 },
+        "polygon_mm": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "walls": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "start_mm", "end_mm", "thickness_mm", "height_mm", "kind", "finish_interior"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "name": { "type": "string" },
+              "start_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+              "end_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+              "thickness_mm": { "type": "integer", "minimum": 40, "maximum": 1000 },
+              "height_mm": { "type": "integer", "minimum": 1000, "maximum": 6000 },
+              "kind": { "type": "string", "enum": ["existing", "new_partition", "exterior", "shaft"] },
+              "finish_interior": { "type": "string" },
+              "finish_exterior": { "type": "string" },
+              "baseboard_material_id": { "type": ["string", "null"] },
+              "baseboard_height_mm": { "type": "integer", "minimum": 0, "maximum": 300 },
+              "cornice_material_id": { "type": ["string", "null"] },
+              "cornice_height_mm": { "type": "integer", "minimum": 0, "maximum": 300 },
+              "status": { "type": "string", "enum": ["confirmed", "approximate", "unknown"] }
+            }
+          }
+        },
+        "openings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "wall_id", "kind", "offset_from_start_mm", "width_mm", "height_mm", "sill_height_mm"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "name": { "type": "string" },
+              "wall_id": { "type": "string" },
+              "kind": { "type": "string", "enum": ["door", "window", "balcony_door", "arch", "portal"] },
+              "offset_from_start_mm": { "type": "integer", "minimum": 0 },
+              "width_mm": { "type": "integer", "minimum": 200, "maximum": 5000 },
+              "height_mm": { "type": "integer", "minimum": 300, "maximum": 4000 },
+              "sill_height_mm": { "type": "integer", "minimum": 0, "maximum": 2500 },
+              "frame_material_id": { "type": ["string", "null"] },
+              "panel_material_id": { "type": ["string", "null"] },
+              "swing_dir": { "type": "string", "enum": ["none", "inward_left", "inward_right", "outward_left", "outward_right"] },
+              "open_angle_deg": { "type": "number", "minimum": 0, "maximum": 180 },
+              "status": { "type": "string", "enum": ["confirmed", "approximate", "unknown"] },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "floor_zones": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "polygon_mm", "material_id", "origin_mm", "direction_deg"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+              "name": { "type": "string" },
+              "polygon_mm": {
+                "type": "array",
+                "minItems": 3,
+                "items": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 }
+              },
+              "material_id": { "type": "string" },
+              "origin_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+              "direction_deg": { "type": "number" },
+              "grout_width_mm": { "type": "number", "minimum": 0, "maximum": 30 },
+              "z_offset_mm": { "type": "integer" },
+              "status": { "type": "string", "enum": ["confirmed", "approximate", "unknown", "conflict"] }
+            }
+          }
+        },
+        "ceiling_material_id": { "type": "string" }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "kind", "base_color_hex", "roughness"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+          "name": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wood_plank", "tile_octagon", "tile_pattern", "fabric", "paint",
+              "wallpaper", "metal", "stone", "glass", "matte_laminate", "plaster"
+            ]
+          },
+          "base_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "accent_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "grout_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "roughness": { "type": "number", "minimum": 0, "maximum": 1 },
+          "metallic": { "type": "number", "minimum": 0, "maximum": 1 },
+          "texture_asset_id": { "type": ["string", "null"] },
+          "normal_asset_id": { "type": ["string", "null"] },
+          "roughness_asset_id": { "type": ["string", "null"] },
+          "physical_size_mm": {
+            "type": "array",
+            "items": { "type": "number", "exclusiveMinimum": 0 },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "plank_width_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "plank_length_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "tile_size_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "insert_size_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "grout_width_mm": { "type": "number", "minimum": 0 },
+          "rotation_deg": { "type": "number" },
+          "manufacturer": { "type": "string" },
+          "sku": { "type": "string" },
+          "match_confidence": { "type": "string", "enum": ["exact", "analog", "approximate"] },
+          "reference_only": { "type": "boolean" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "name", "category", "asset_id", "shape_preset",
+          "fidelity", "position_mm", "rotation_deg", "dimensions_mm", "materials"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "group_id": { "type": ["string", "null"] },
+          "asset_id": { "type": "string" },
+          "shape_preset": { "type": "string" },
+          "fidelity": { "type": "string", "enum": ["manufacturer_model", "agreed_analog", "parametric_proxy"] },
+          "position_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+          "rotation_deg": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+          "dimensions_mm": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["width", "depth", "height"],
+            "properties": {
+              "width": { "type": "integer", "minimum": 10 },
+              "depth": { "type": "integer", "minimum": 10 },
+              "height": { "type": "integer", "minimum": 10 }
+            }
+          },
+          "dimensions_status": { "type": "string", "enum": ["confirmed", "approximate", "unknown"] },
+          "materials": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "params": { "type": "object" },
+          "source_ref": { "type": "string" },
+          "manufacturer": { "type": "string" },
+          "sku": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "lights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "color_hex", "intensity"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": { "type": "string", "enum": ["area", "point", "directional", "environment"] },
+          "position_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+          "target_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+          "size_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+          "color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "intensity": { "type": "number", "minimum": 0 },
+          "radius_mm": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "cameras": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "position_mm", "target_mm", "fov_deg", "exposure", "resolution"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_-]+$" },
+          "name": { "type": "string" },
+          "position_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+          "target_mm": { "type": "array", "items": { "type": "integer" }, "minItems": 3, "maxItems": 3 },
+          "fov_deg": { "type": "number", "minimum": 15, "maximum": 120 },
+          "exposure": { "type": "number", "minimum": 0.1, "maximum": 5.0 },
+          "resolution": { "type": "array", "items": { "type": "integer", "minimum": 160, "maximum": 4096 }, "minItems": 2, "maxItems": 2 }
+        }
+      }
+    },
+    "engine_extensions": {
+      "type": "object",
+      "description": "Optional engine-specific preserved metadata that cannot be represented in canonical fields."
+    }
+  }
+}

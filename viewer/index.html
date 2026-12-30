@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InteriorStudio · 3D-прогулка</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three.module.min.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <canvas id="scene-canvas"></canvas>
+    <div id="hover-tag" class="hover-tag hidden"></div>
+    <div id="ruler-labels"></div>
+  </div>
+
+  <!-- Верхняя панель: понятные кнопки без жаргона -->
+  <header class="topbar">
+    <div class="brand-box">
+      <div class="brand-title">InteriorStudio · 3D-прогулка</div>
+      <div class="brand-sub" id="room-subtitle">Загрузка комнаты…</div>
+    </div>
+
+    <nav class="mode-bar" aria-label="Режим работы">
+      <button class="mode-btn active" data-mode="select" id="btn-mode-select" title="Крутить и выбирать предметы кликом">
+        <span class="ico">👆</span><span>Выбрать и покрутить</span>
+      </button>
+      <button class="mode-btn" data-mode="walk" id="btn-mode-walk" title="Кликайте на пол, чтобы пройти по комнате">
+        <span class="ico">🚶</span><span>Пройти по полу</span>
+      </button>
+      <button class="mode-btn" data-mode="dollhouse" id="btn-mode-dollhouse" title="Убрать потолок и посмотреть квартиру сверху">
+        <span class="ico">🏠</span><span>Вид сверху</span>
+      </button>
+      <button class="mode-btn" data-mode="ruler" id="btn-mode-ruler" title="Измерить проход или расстояние между двумя точками">
+        <span class="ico">📏</span><span>Линейка</span>
+      </button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="pill-btn accent-soft" id="btn-bookmark-cam" title="Сохранить текущий ракурс для фотореалистичного рендера">
+        📷 Сохранить ракурс
+      </button>
+      <button class="pill-btn" id="btn-reset-view" title="Вернуться на удобный общий вид">
+        ↺ Сбросить вид
+      </button>
+      <button class="pill-btn" id="btn-help" title="Короткая подсказка управления">
+        ? Подсказка
+      </button>
+    </div>
+  </header>
+
+  <!-- Панель линейки (показывается только в режиме «Линейка») -->
+  <div id="ruler-banner" class="floating-banner hidden">
+    <span id="ruler-status">📏 Кликните на первую точку (например, край дивана), затем на вторую (край стойки)</span>
+    <button class="small-btn" id="btn-ruler-clear">Очистить замеры</button>
+  </div>
+
+  <!-- Поповер сохранения ракурса -->
+  <div id="bookmark-popover" class="popover hidden">
+    <div class="popover-title">Сохранить этот ракурс</div>
+    <p class="popover-desc">Агент сможет сделать красивое фото (Blender Cycles) ровно с этой точки.</p>
+    <input type="text" id="bookmark-name" class="text-input" placeholder="Например: От холодильника (необязательно)" maxlength="60">
+    <div class="popover-actions">
+      <button class="small-btn" id="btn-bookmark-cancel">Отмена</button>
+      <button class="small-btn primary" id="btn-bookmark-save">Сохранить ракурс</button>
+    </div>
+  </div>
+
+  <!-- Правая карточка «Умная записка для агента» -->
+  <aside id="selection-panel" class="side-panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Выбор для агента</div>
+        <div class="panel-safety">🔒 Только просмотр — здесь нельзя ничего сломать</div>
+      </div>
+      <button class="icon-close hidden" id="btn-clear-all" title="Снять выделение">Очистить</button>
+    </div>
+
+    <div id="empty-selection" class="empty-state">
+      <div class="empty-ico">✨</div>
+      <div class="empty-head">Кликните на любой предмет, стену или пол</div>
+      <p class="empty-text">
+        Покрутите комнату мышкой (зажав левую кнопку), выберите что хочется поменять — и нажмите зелёную кнопку <b>«Передать агенту»</b>.
+      </p>
+      <p class="empty-tip">
+        Совет: двойной клик по полу плавно перенесёт вас в эту точку комнаты.
+      </p>
+    </div>
+
+    <div id="active-selection" class="active-state hidden">
+      <div id="selected-chips" class="chips-list"></div>
+
+      <div id="current-detail" class="detail-card">
+        <div class="detail-name" id="detail-name">—</div>
+        <div class="detail-dims" id="detail-dims"></div>
+        <div class="detail-mat" id="detail-mat">
+          <span class="swatch" id="detail-swatch"></span>
+          <span id="detail-mat-name">—</span>
+        </div>
+
+        <div class="section-label">Какую часть меняем?</div>
+        <div id="slot-pills" class="pills-wrap"></div>
+      </div>
+
+      <div class="multi-row">
+        <button class="small-btn" id="btn-add-more">+ Выбрать ещё предмет</button>
+        <span id="multi-hint" class="multi-hint hidden">Кликните на следующий предмет в комнате</span>
+      </div>
+    </div>
+
+    <div class="note-section">
+      <div class="section-label">Что хотите сделать? (необязательно)</div>
+      <div class="pills-wrap" id="action-pills">
+        <button class="choice-pill" data-action="change_material">Поменять цвет / ткань</button>
+        <button class="choice-pill" data-action="move_rotate">Подвинуть / повернуть</button>
+        <button class="choice-pill" data-action="resize">Изменить размер</button>
+        <button class="choice-pill" data-action="replace_model">Заменить модель</button>
+      </div>
+
+      <label class="section-label" for="note-input">Комментарий своими словами</label>
+      <textarea id="note-input" class="note-textarea" rows="3" placeholder="Например: сделай как рыжий диван с фото и сдвинь чуть к окну…"></textarea>
+
+      <button class="cta-btn" id="btn-send-agent">
+        ✅ Передать агенту
+      </button>
+
+      <div id="sent-card" class="sent-card hidden">
+        <div class="sent-title">Передано агенту!</div>
+        <div class="sent-summary" id="sent-summary"></div>
+        <div class="sent-next">
+          Просто напишите в чат агенту: <b id="sent-phrase">«Посмотри, что я выбрала в 3D»</b>
+        </div>
+        <button class="small-btn copy-btn" id="btn-copy-phrase">📋 Скопировать фразу</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Нижняя панель готовых ракурсов (кнопки-якоря) -->
+  <footer class="bottombar">
+    <span class="bottom-label">Ракурсы:</span>
+    <div id="camera-bar" class="camera-bar"></div>
+  </footer>
+
+  <!-- Модальное окно подсказки -->
+  <div id="help-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Как пользоваться 3D-прогулкой</h2>
+        <button class="small-btn" id="btn-help-close">Понятно</button>
+      </div>
+      <ul class="help-list">
+        <li><b>Осмотреться вокруг:</b> зажмите левую кнопку мыши и потяните в сторону.</li>
+        <li><b>Пройти по комнате:</b> нажмите кнопку <b>«🚶 Пройти по полу»</b> и кликните на любое место пола (или сделайте <b>двойной клик по полу</b> в обычном режиме).</li>
+        <li><b>Посмотреть сверху без потолка:</b> нажмите <b>«🏠 Вид сверху»</b> — удобно видеть всю планировку целиком.</li>
+        <li><b>Выбрать предмет и часть:</b> кликните по дивану, шкафу, полу или стене, при необходимости уточните часть (например, <i>Обивка</i> или <i>Подушки</i>) и нажмите <b>«Передать агенту»</b>.</li>
+        <li><b>Проверить проход:</b> нажмите <b>«📏 Линейка»</b> и кликните две точки — увидите точное расстояние в сантиметрах.</li>
+        <li><b>Сохранить красивый ракурс:</b> нажмите <b>«📷 Сохранить ракурс»</b>, и агент сделает фотореалистичный кадр ровно с этой точки.</li>
+        <li><b>Безопасность:</b> здесь нельзя ничего случайно удалить или испортить — все изменения агент всё равно покажет сначала как «ДО / ПОСЛЕ».</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Всплывающие уведомления -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Экран загрузки -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <div class="loading-title">Загружаем комнату в 3D…</div>
+      <div class="loading-sub">Это работает локально, без интернета</div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
