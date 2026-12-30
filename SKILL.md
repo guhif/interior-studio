@@ -101,6 +101,12 @@ currently in after every milestone:
     if `GEMINI_API_KEY` is already set, run `interior polish` via API; otherwise **immediately**
     ask the user whether they want to set `GEMINI_API_KEY` OR receive the ready-to-paste strict
     prompt + 3D reference file path to run manually.
+  - **Proactive Before/After Curtain-Slider Comparison ("WOW" check):** after polished renders are
+    produced (either automatically or uploaded back by the user after manual polish), **always
+    proactively offer an interactive draggable Before/After curtain-slider comparison (`3D Cycles`
+    vs `Polish`)** directly in chat (or a local standalone HTML slider / side-by-side PNG when the
+    host does not support inline HTML embeds) so the user immediately sees the visual leap while
+    verifying 1:1 geometry fidelity.
 
 ---
 
