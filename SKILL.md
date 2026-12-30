@@ -90,8 +90,17 @@ currently in after every milestone:
 - Render only the chosen scenes with `--quality hq` (or `--quality draft` if requested), copy them
   to `projects/<project_id>/approved/final_renders/` with numbered filenames, and **explicitly tell
   the user the exact folder path and file links where all final renders were saved**.
-- Optionally offer editorial presentation polish (`interior polish --camera <id> --style warm_daylight`)
-  only when requested.
+- Optionally offer editorial presentation polish (`interior polish`) only when requested, strictly
+  following the **Agent-Aware Polish Routing Rule**:
+  - **Agents with built-in image editing** *(e.g. Antigravity, Codex)*: try the built-in image
+    editor first with the exact 3D render and a strict 1:1 geometry/content-lock prompt. If the
+    built-in editor is unavailable, rate-limited, or returns a capacity error (`503`), ask the user
+    whether they want to provide `GEMINI_API_KEY` for direct API execution OR receive the exact
+    strict prompt + reference 3D PNG path to run manually in Gemini / Nano Banana.
+  - **Agents without built-in image generation** *(e.g. Claude Code, DeepSeek, terminal agents)*:
+    if `GEMINI_API_KEY` is already set, run `interior polish` via API; otherwise **immediately**
+    ask the user whether they want to set `GEMINI_API_KEY` OR receive the ready-to-paste strict
+    prompt + 3D reference file path to run manually.
 
 ---
 
